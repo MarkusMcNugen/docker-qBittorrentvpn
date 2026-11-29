@@ -221,10 +221,28 @@ qbt_write_config() {
   log_info "qbittorrent: listen port ${QBT_LISTEN_PORT}, WebUI port ${CFG_WEBUI_PORT}"
 }
 
+# Removes the lock files qBittorrent leaves in its profile when it is stopped
+# before it finishes saving, which can keep it from starting again. It runs
+# before qBittorrent starts, so no process in this container holds them.
+qbt_clear_stale_locks() {
+  local f
+  local -a removed=()
+  for f in "$QBT_DIR/config/lockfile" "$QBT_DIR"/config/*.lock; do
+    [ -e "$f" ] || continue
+    rm -f -- "$f"
+    removed+=("${f##*/}")
+  done
+  if [ "${#removed[@]}" -gt 0 ]; then
+    log_info "qbittorrent: removed lock files a previous run left behind: ${removed[*]}"
+  fi
+  return 0
+}
+
 # Gives PUID:PGID ownership of the profile and checks /downloads is writable.
 qbt_prepare_ownership() {
   local changed
   mkdir -p "$QBT_DIR/config" "$QBT_DIR/data"
+  qbt_clear_stale_locks
   changed=$(find "$QBT_DIR" \( ! -user "$CFG_PUID" -o ! -group "$CFG_PGID" \) -print -exec chown -h "$CFG_PUID:$CFG_PGID" {} + | wc -l)
   if [ "$changed" -gt 0 ]; then
     log_info "qbittorrent: gave ${changed} file(s) under ${QBT_DIR} to ${CFG_PUID}:${CFG_PGID}"

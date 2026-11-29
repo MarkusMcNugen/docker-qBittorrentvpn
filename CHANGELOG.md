@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.4] - 2026-11-29
+
+### qBittorrent
+- A container stopped before qBittorrent finished saving left lock files in its profile, which could keep it from starting again until they were removed by hand. They are removed at start, before qBittorrent runs, and the log names them. Docker's default stop timeout of 10 s can be shorter than qBittorrent needs to save; give the container `--stop-timeout 150`, or `stop_grace_period: 150s` in Compose.
+
+### Publishing
+- Every Publish run re-enables the workflow, so GitHub's 60-day inactivity rule cannot switch off the daily release check and the weekly rebuild.
+
+### Documentation
+- The README and the wiki carry the qBittorrent logo, and the wiki has qBittorrent's favicons.
+- The README lists the tests and the CVE scan every image passes, and rootless Docker and Podman support.
+
+### Tests
+- A `restart_after_hard_stop` scenario stops the container with no grace while qBittorrent's settings lock files exist, and checks that it starts again with them removed.
+
 ## [2.1.3] - 2026-11-26
 
 ### VPN

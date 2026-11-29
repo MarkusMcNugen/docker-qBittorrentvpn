@@ -14,7 +14,7 @@ set -uo pipefail
 image="${1:?usage: tests/e2e/run.sh IMAGE [scenario...]}"
 shift
 scenarios=("$@")
-[ "${#scenarios[@]}" -gt 0 ] || scenarios=(wireguard wireguard_userspace openvpn openvpn_no_ipv6 start_failure)
+[ "${#scenarios[@]}" -gt 0 ] || scenarios=(wireguard wireguard_userspace openvpn openvpn_no_ipv6 start_failure restart_after_hard_stop)
 
 here=$(cd "$(dirname "$0")" && pwd)
 p=qbtvpn-e2e
@@ -510,6 +510,31 @@ scenario_start_failure() {
   check_eq "nothing else is logged as an error" "" sh -c "docker logs ${p}-client 2>&1 | grep '\[error\]' | grep -v 'no VPN configuration'"
   check_eq "bash wrote no job notice or error of its own" "" shell_notices
   keep_client_log start_failure
+  if [ "$fails" -gt 0 ]; then diagnose; fi
+  remove_containers
+}
+
+# A container stopped before qBittorrent finishes saving leaves lock files in
+# its profile; the next start removes them and qBittorrent starts again.
+scenario_restart_after_hard_stop() {
+  say "== A restart after a stop with no grace"
+  remove_containers
+  mkdir -p "$work/hardstop-config" "$work/downloads"
+  chmod 0777 "$work/downloads"
+  start_client "$work/hardstop-config" -e VPN_ENABLED=no
+  check "qBittorrent's WebUI answers" wait_for 60 in_client curl -s -o /dev/null --max-time 3 http://127.0.0.1:8080/
+  # shellcheck disable=SC2016  # expanded inside the container
+  in_client sh -c 'for f in qBittorrent_new.conf.lock qBittorrent-data.conf.lock; do printf "1\nqBittorrent\nhost\n" >"/config/qBittorrent/config/$f"; done'
+  docker stop -t 0 "${p}-client" >/dev/null
+  check "control: the stop left lock files in the profile" sh -c \
+    "docker run --rm -v '$work/hardstop-config:/c' --entrypoint ls '$helper' /c/qBittorrent/config | grep -q 'conf\.lock$'"
+  docker start "${p}-client" >/dev/null
+  check "qBittorrent's WebUI answers after the restart" \
+    wait_for 60 in_client curl -s -o /dev/null --max-time 3 http://127.0.0.1:8080/
+  check "the start removed the lock files the stop left" \
+    sh -c "docker logs ${p}-client 2>&1 | grep -q 'removed lock files a previous run left behind'"
+  check_eq "bash wrote no job notice or error of its own" "" shell_notices
+  keep_client_log restart_after_hard_stop
   if [ "$fails" -gt 0 ]; then diagnose; fi
   remove_containers
 }

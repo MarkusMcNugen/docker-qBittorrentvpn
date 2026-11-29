@@ -16,7 +16,7 @@ bash tests/run.sh cve [IMAGE]
 
 ## Unit tests
 
-91 tests in `tests/unit/`, run inside the image so they use its own bash, busybox, awk, iptables and Privoxy. Each test runs in a separate bash process, and `harness.sh` proves the runner fails a test whose first assertion fails.
+93 tests in `tests/unit/`, run inside the image so they use its own bash, busybox, awk, iptables and Privoxy. Each test runs in a separate bash process, and `harness.sh` proves the runner fails a test whose first assertion fails.
 
 | File | Tests | What it covers |
 |---|---|---|
@@ -30,11 +30,11 @@ bash tests/run.sh cve [IMAGE]
 | `openvpn_config.sh` | 12 | Sanitizing and pinning OpenVPN configurations |
 | `portforward.sh` | 10 | NAT-PMP through the image's `natpmpc`, and PIA's API from PIA's published examples |
 | `privoxy.sh` | 6 | Privoxy's configuration, checked by Privoxy itself, and its log lines |
-| `qbittorrent.sh` | 10 | qBittorrent.conf as the container writes it for 5.3 and for earlier releases, migration from 1.x, `QBT_CONF_` against the enforced keys, the WebUI password hash checked against Python's `hashlib`, and the WebAPI key |
+| `qbittorrent.sh` | 12 | qBittorrent.conf as the container writes it for 5.3 and for earlier releases, migration from 1.x, `QBT_CONF_` against the enforced keys, the WebUI password hash checked against Python's `hashlib`, the WebAPI key, and the lock files a stopped run leaves |
 | `vpn.sh` | 3 | Giving `/dev/net/tun` to the vpn group, and a device owned outside the container's user namespace, as under rootless Docker or Podman: used as it is when the vpn user can open it, refused when it cannot |
 | `wireguard.sh` | 4 | Parsing WireGuard configurations, checked by `wg` |
 
-Output, from the run that checked release 2.1.3:
+Output, from the run that checked release 2.1.4:
 
 ```text
 ok    common.sh test_bool_value_spellings
@@ -47,7 +47,7 @@ ok    privoxy.sh test_prepare_passes_privoxys_own_check_and_names_the_firewall_u
 ...
 ok    wireguard.sh test_wg_accepts_the_stripped_configuration
 
-91 passed, 0 failed
+93 passed, 0 failed
 ```
 
 ## End-to-end tests
@@ -61,6 +61,7 @@ ok    wireguard.sh test_wg_accepts_the_stripped_configuration
 | `openvpn` | 41 | The same traffic and DNS checks over OpenVPN, IPv6 assigned by the server routed into the tunnel, OpenVPN's user and capability, Privoxy off by default, OpenVPN killed and restarted in place, the server down and back, and a clean `docker stop` |
 | `openvpn_no_ipv6` | 11 | OpenVPN connecting in a container with IPv6 switched off while the server pushes IPv6, with no IPv6 on `tun0` |
 | `start_failure` | 5 | A start-up failure, an empty `/config`: exit status 1, the reason logged once, and no other error |
+| `restart_after_hard_stop` | 5 | A container stopped with no grace while qBittorrent holds its settings locks starts again, with the lock files removed |
 
 Every scenario also fails on any warning or error in the container's log or the test server's, and on any line bash itself writes there, such as a job notice. Before its refusal checks, a scenario proves that the wrapper they use fails a command that succeeds, so a refusal check cannot pass without running; a deleted `wg0` and a killed OpenVPN are each confirmed by the line the container logs when it repairs them. The probe after `wg0` is deleted runs with the supervisor paused, so its repair cannot race the probe, and a control first shows the paused probe reaching the target while `wg0` exists. Names given after the image run only those scenarios.
 

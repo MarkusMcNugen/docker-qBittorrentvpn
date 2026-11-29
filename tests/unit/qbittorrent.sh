@@ -33,6 +33,30 @@ conf_setup() {
   FW_TUN=wg0
 }
 
+test_lock_files_a_stopped_run_left_are_removed() {
+  conf_setup
+  mkdir -p "$QBT_DIR/config"
+  : >"$QBT_DIR/config/lockfile"
+  printf '129\nqBittorrent\nhost\n' >"$QBT_DIR/config/qBittorrent_new.conf.lock"
+  printf '129\nqBittorrent\nhost\n' >"$QBT_DIR/config/qBittorrent-data.conf.lock"
+  : >"$QBT_DIR/config/qBittorrent.conf"
+  qbt_clear_stale_locks 2>"$QBTVPN_RUN/log"
+  assert_eq qBittorrent.conf "$(ls "$QBT_DIR/config")" "only the configuration is left"
+  assert_contains "removed lock files a previous run left behind:" "$(cat "$QBTVPN_RUN/log")"
+  assert_contains "lockfile" "$(cat "$QBTVPN_RUN/log")"
+  assert_contains "qBittorrent_new.conf.lock" "$(cat "$QBTVPN_RUN/log")"
+  assert_contains "qBittorrent-data.conf.lock" "$(cat "$QBTVPN_RUN/log")"
+}
+
+test_a_profile_without_lock_files_logs_nothing() {
+  conf_setup
+  mkdir -p "$QBT_DIR/config"
+  : >"$QBT_DIR/config/qBittorrent.conf"
+  qbt_clear_stale_locks 2>"$QBTVPN_RUN/log"
+  assert_eq "" "$(cat "$QBTVPN_RUN/log")" "nothing logged"
+  assert_eq qBittorrent.conf "$(ls "$QBT_DIR/config")" "the configuration stays"
+}
+
 section_of() {
   SECTION="$2" awk '/^\[.*\]$/ { cur = substr($0, 2, length($0) - 2); next } cur == ENVIRON["SECTION"]' "$1"
 }

@@ -1,14 +1,17 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/MarkusMcNugen/docker-qBittorrentvpn/main/.github/logo.png" alt="qBittorrent logo" width="200"/>
+
 # qBittorrent VPN
 
 **qBittorrent built from source, reachable only through an OpenVPN or WireGuard tunnel.**
 
+[![Publish](https://img.shields.io/github/actions/workflow/status/MarkusMcNugen/docker-qBittorrentvpn/publish.yml?branch=main&label=publish&style=flat-square)](https://github.com/MarkusMcNugen/docker-qBittorrentvpn/actions/workflows/publish.yml)
 [![Docker Pulls](https://img.shields.io/docker/pulls/markusmcnugen/qbittorrentvpn?style=flat-square)](https://hub.docker.com/r/markusmcnugen/qbittorrentvpn)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg?style=flat-square)](https://github.com/MarkusMcNugen/docker-qBittorrentvpn/blob/main/LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-informational?style=flat-square)](#platforms)
 
-**[Documentation](https://markusmcnugen.github.io/docker-qBittorrentvpn/)** | [Configuration reference](https://markusmcnugen.github.io/docker-qBittorrentvpn/docs/reference/environment-variables/) | [Changelog](https://github.com/MarkusMcNugen/docker-qBittorrentvpn/blob/main/CHANGELOG.md)
+**[Documentation](https://markusmcnugen.github.io/docker-qBittorrentvpn/)** | [Getting started](https://markusmcnugen.github.io/docker-qBittorrentvpn/docs/tutorials/getting-started/) | [Configuration reference](https://markusmcnugen.github.io/docker-qBittorrentvpn/docs/reference/environment-variables/) | [Changelog](https://github.com/MarkusMcNugen/docker-qBittorrentvpn/blob/main/CHANGELOG.md)
 
 The image compiles the newest qBittorrent and libtorrent releases from signed source, then runs qBittorrent behind a firewall that is closed before the VPN starts and stays closed if the VPN drops. Torrent traffic, DNS lookups and IPv6 have no way out except the tunnel.
 
@@ -43,6 +46,8 @@ The image compiles the newest qBittorrent and libtorrent releases from signed so
 
 - qBittorrent and libtorrent built from source on Alpine Linux for every release, the qBittorrent tarball checked against its OpenPGP signature
 - A new image published automatically when qBittorrent or libtorrent releases, and rebuilt weekly for Alpine security fixes
+- Every image passes the unit, end-to-end and rootless tests and a CVE scan on amd64 and arm64 before it is published ([tests](https://markusmcnugen.github.io/docker-qBittorrentvpn/docs/reference/tests/))
+- Runs under rootless Docker and Podman ([what differs](https://markusmcnugen.github.io/docker-qBittorrentvpn/docs/reference/container-requirements/#rootless-docker-and-podman))
 - OpenVPN 2.7 and WireGuard, with a userspace WireGuard fallback for kernels without the module
 - A fail-closed IPv4 and IPv6 firewall that pins each VPN server to its resolved address ([how it works](https://markusmcnugen.github.io/docker-qBittorrentvpn/docs/explanation/the-kill-switch/))
 - DNS only through the tunnel, with Docker's own resolver blocked

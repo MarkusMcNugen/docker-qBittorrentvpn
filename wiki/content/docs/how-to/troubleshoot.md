@@ -30,6 +30,7 @@ docker exec qbittorrentvpn qbtvpn-status
 | `wireguard: unknown key` | The WireGuard file has a key the container does not know, often a typing error; see [Set up WireGuard](../set-up-wireguard/#what-the-container-reads). |
 | `IPv6 endpoint ... is not supported` | Use the provider's IPv4 endpoint for the server. |
 | `nat-pmp: no mapping from` | The reason is in brackets. `the gateway does not support nat-pmp` means the server or the configuration has no port forwarding; for ProtonVPN, use a P2P server and `+pmp`. `invalid Public IP address` means the gateway reported a private or reserved address. See [Forward a port](../forward-a-port/). |
+| `qbittorrent: removed lock files a previous run left behind` | The container was stopped before qBittorrent finished saving, usually because Docker's stop timeout, 10 s by default, is shorter than qBittorrent needed. The lock files are removed at start, so it starts again; to keep its state, give the container `--stop-timeout 150`, or `stop_grace_period: 150s` in Compose. |
 | `/downloads is not writable` | Set `PUID`/`PGID` to the folder's owner, or change its ownership. |
 | `privoxy: not started` | Privoxy runs only where its traffic can be kept in the tunnel: not with `VPN_ENABLED=no`, and not on a kernel without the iptables owner match. The rest of the line says which. |
 | `privoxy: the configuration was refused` | A `PRIVOXY_CONF_` option, or a file in `/config/privoxy`, that Privoxy rejects; the rest of the line is Privoxy's reason. |
