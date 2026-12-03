@@ -1,3 +1,3 @@
 # Commands
 
-This page moved to the wiki: [Commands](https://markusmcnugen.github.io/docker-qBittorrentvpn/docs/reference/commands/).
+This page moved to the wiki: [Commands](https://wiki.variablyconstant.com/docker-qbittorrentvpn/reference/commands/).

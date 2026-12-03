@@ -1,3 +1,3 @@
 # qBittorrent VPN documentation
 
-The documentation moved to the wiki: <https://markusmcnugen.github.io/docker-qBittorrentvpn/>.
+The documentation moved to the wiki: <https://wiki.variablyconstant.com/docker-qbittorrentvpn/>.
