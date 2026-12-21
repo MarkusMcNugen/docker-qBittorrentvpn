@@ -9,9 +9,9 @@ qBittorrent publishes no headless Linux builds, and distribution packages lag be
 
 | Trigger | When | Builds |
 |---|---|---|
-| Daily check | 06:17 UTC | Only when the newest qBittorrent, libtorrent or the repository's `VERSION` differs from the labels on the published image |
-| Weekly rebuild | Sundays, 03:43 UTC | Always, so Alpine's security fixes reach the image even when nothing else changed |
-| Manual run | on demand | When the versions differ, or always with the `force` option |
+| Daily check | 06:17 UTC | When the newest qBittorrent, libtorrent or the repository's `VERSION` differs from the labels on the published image, or when the published image fails the CVE scan, as it does once `apk` can install a fix it was built without. |
+| Weekly rebuild | Sundays, 03:43 UTC | Always, so Alpine's security fixes reach the image even when nothing else changed. |
+| Manual run | On demand | When the daily check would, or always with the `force` option. |
 
 GitHub starts scheduled runs late when it is busy, by hours at times. Every run of the workflow re-enables it, because GitHub disables the schedules of a public repository after 60 days without activity.
 
@@ -24,15 +24,15 @@ GitHub starts scheduled runs late when it is busy, by hours at times. Every run 
 
 ## How it is published
 
-Each architecture, `linux/amd64` and `linux/arm64`, is built on its own GitHub runner and must pass the unit, end-to-end and rootless tests and a CVE scan before it is pushed. The scan fails on any vulnerability that has a fix, so an image is not published while a fix exists that it lacks; see [Tests](../../reference/tests/#cve-scan). The two are then joined under one set of tags on Docker Hub and GHCR, and GitHub signs an attestation of the build.
+Each architecture, `linux/amd64` and `linux/arm64`, is built on its own GitHub runner and must pass the unit, end-to-end and rootless tests and a CVE scan before it is pushed. The scan fails on any vulnerability whose fix the image's own `apk` can install, so an image is not published while it lacks a fix Alpine has published for its architecture. A fix Alpine has not built for that architecture yet is listed without failing the scan, and the daily check builds once `apk` can install it; see [Tests](../../reference/tests/#cve-scan). The two are then joined under one set of tags on Docker Hub and GHCR, and GitHub signs an attestation of the build.
 
 | Tag | Points at |
 |---|---|
-| `latest` | The newest build |
-| `5.3.1` | The newest build of that qBittorrent release |
-| `5.3` | The newest build of that qBittorrent series |
-| `5.3.1-lt2.1.3` | That qBittorrent with that libtorrent |
-| `v2.1.3` | The newest build of that release of the image |
+| `latest` | The newest build. |
+| `5.3.1` | The newest build of that qBittorrent release. |
+| `5.3` | The newest build of that qBittorrent series. |
+| `5.3.1-lt2.1.3` | That qBittorrent with that libtorrent. |
+| `v2.1.5` | The newest build of that release of the image. |
 
 The numbers are those of the current release; each new release adds its own. Pin `latest` to follow qBittorrent, or a `v` tag to stay on one release of the image's scripts while still receiving rebuilds.
 

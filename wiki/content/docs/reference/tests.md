@@ -120,18 +120,30 @@ Output, from the run that checked release 2.1.2:
 
 ## CVE scan
 
-`tests/cve/run.sh` runs Trivy, pinned by version and digest, against the image in the local Docker daemon. It first lists every known vulnerability in the image's packages and any secret in its files, then fails on any vulnerability that has a fix, and on any secret. The image upgrades every package when it is built, so a fixable finding means a fix it should have and does not; a vulnerability with no fix yet is listed but does not fail the scan. qBittorrent and libtorrent are built from source and carry no package metadata, so no scanner sees them; the image builds their latest releases, which have no known CVE. `TRIVY_CACHE_DIR` keeps Trivy's database between runs.
+`tests/cve/run.sh` runs Trivy, pinned by version and digest, against the image in the local Docker daemon. It first lists every known vulnerability in the image's packages and any secret in its files. For each vulnerability with a fix in one of the image's Alpine packages, the image's own `apk` then reports whether it can install that fix now. The scan fails on any secret, and on any fix `apk` can install: the image upgrades every package when it is built, so such a fix is one it should have and does not. A fix `apk` cannot install yet, because Alpine has not built it for the image's architecture or it comes with the next build of the package that ships it, is listed without failing the scan, and Publish's daily check builds a new image once `apk` can install it. A vulnerability with no fix yet appears in the first list only. qBittorrent and libtorrent are built from source and carry no package metadata, so no scanner sees them; the image builds their latest releases, which have no known CVE. `TRIVY_CACHE_DIR` keeps Trivy's database between runs.
 
-Release 2.1.2 fails it on zlib's CVE-2026-4738, fixed in Alpine's zlib 1.4-r0, which its build did not upgrade to. Output for the same image with every package upgraded, as 2.1.3 builds it:
+The last build of 2.1.4 fails it once Alpine has published busybox, glib and sqlite fixes it was built without. The end of its output:
 
 ```text
-== findings with a fix, and secrets: any fails the scan
+== secrets: any fails the scan
+  none
+== fixes apk can install in the image: any fails the scan
+  busybox          1.37.0-r32       fixed in 1.37.0-r35       apk offers 1.37.0-r35       CVE-2026-124747    HIGH
+...
+  glib             2.88.4-r0        fixed in 2.88.4-r1        apk offers 2.88.4-r1        CVE-2026-58016     CRITICAL
+  sqlite-libs      3.54.1-r0        fixed in 3.54.1-r1        apk offers 3.54.1-r1        CVE-2026-119586    HIGH
+...
+== fixes apk cannot install yet: listed, the scan passes
+  none
+```
 
-Report Summary
+Release 2.1.5, built with those fixes, passes it:
 
-┌───────────────────────────────────────────┬────────┬─────────────────┬─────────┐
-│                  Target                   │  Type  │ Vulnerabilities │ Secrets │
-├───────────────────────────────────────────┼────────┼─────────────────┼─────────┤
-│ qbtvpn-cve-check:upgraded (alpine 3.24.4) │ alpine │        0        │    -    │
-└───────────────────────────────────────────┴────────┴─────────────────┴─────────┘
+```text
+== secrets: any fails the scan
+  none
+== fixes apk can install in the image: any fails the scan
+  none
+== fixes apk cannot install yet: listed, the scan passes
+  none
 ```

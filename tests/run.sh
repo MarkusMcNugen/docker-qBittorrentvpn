@@ -7,7 +7,8 @@
 #   tests/run.sh rootless [IMAGE] [MODE...]
 #                               the image under rootless Podman, as an ordinary
 #                               user: OpenVPN and WireGuard connect, recover and stop
-#   tests/run.sh cve [IMAGE]    Trivy's CVE and secret scan; fails on anything fixable
+#   tests/run.sh cve [IMAGE]    Trivy's CVE and secret scan; fails on a secret, or on a
+#                               fix the image's own apk can install
 #   tests/run.sh in-container   what `unit` runs inside the image
 #
 # Exits non-zero when any test fails.

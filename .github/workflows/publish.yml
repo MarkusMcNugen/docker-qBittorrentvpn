@@ -36,7 +36,7 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     outputs:
-      build: ${{ steps.compare.outputs.build }}
+      build: ${{ steps.waiting.outputs.build || steps.compare.outputs.build }}
       qbittorrent: ${{ steps.versions.outputs.QBITTORRENT_VERSION }}
       libtorrent: ${{ steps.versions.outputs.LIBTORRENT_VERSION }}
       image_version: ${{ steps.versions.outputs.IMAGE_VERSION }}
@@ -75,6 +75,37 @@ jobs:
           else
             echo "build=false" >> "$GITHUB_OUTPUT"
           fi
+      # With nothing new to build, the published image gets the scan a new one
+      # gets, so a fix Alpine had not built for its architecture when it was
+      # built starts a build once apk can install it.
+      - name: Emulate arm64 for the published arm64 image
+        if: steps.compare.outputs.build == 'false'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - name: Scan the published image
+        id: waiting
+        if: steps.compare.outputs.build == 'false'
+        env:
+          GHCR: ${{ steps.names.outputs.ghcr }}
+        run: |
+          for arch in amd64 arm64; do
+            digest=$(docker buildx imagetools inspect --raw "${GHCR}:latest" \
+              | jq -r --arg a "$arch" '.manifests[] | select(.platform.os == "linux" and .platform.architecture == $a) | .digest')
+            ref="${GHCR}@${digest}"
+            docker pull -q "$ref"
+            echo "::group::linux/${arch}, as published"
+            status=0
+            bash tests/cve/run.sh "$ref" || status=$?
+            echo "::endgroup::"
+            case "$status" in
+              0) echo "linux/${arch}: the published image passes the scan" ;;
+              1) echo "linux/${arch}: the published image fails the scan; building"
+                 echo "build=true" >> "$GITHUB_OUTPUT" ;;
+              *) echo "::error::the scan of the published linux/${arch} image did not run"
+                 exit 1 ;;
+            esac
+          done
 
   build:
     needs: check
