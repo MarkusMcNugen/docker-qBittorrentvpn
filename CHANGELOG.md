@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.5] - 2026-12-21
+
+### VPN
+- On a host whose kernel credits the packets WireGuard encrypts to the user whose traffic they carry, as reported with rootful Podman on Fedora, the kill switch refused qBittorrent's traffic through WireGuard in the kernel: the rule that keeps qBittorrent's user from reaching the VPN server outside the tunnel matched those packets too, so qBittorrent's connections and name lookups failed while root's worked. WireGuard now marks the packets it encrypts, with fwmark `0x5174`, and the kill switch lets marked packets reach the server ahead of that rule. qBittorrent runs with no capabilities, so it cannot mark a packet itself.
+
+### Tests
+- The end-to-end tests check that qBittorrent's user reaches the test target through the tunnel, as root does, with WireGuard and with OpenVPN. CI's kernel does not credit WireGuard's packets to that user, so there the check passes without the fix as well.
+
+### Documentation
+- The kill switch page explains the WireGuard mark.
+
 ## [2.1.4] - 2026-11-29
 
 ### qBittorrent

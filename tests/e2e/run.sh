@@ -253,6 +253,8 @@ scenario_common() {
   check "control: fails_quickly does not pass a command that succeeds" not fails_quickly in_client true
   check_eq "egress goes through the tunnel (target sees ${server_wan_ip})" "$server_wan_ip" \
     in_client curl -fsS --max-time 10 http://target.e2e/cgi-bin/ip
+  check_eq "qBittorrent's user 99:100 reaches the target through the tunnel too" "$server_wan_ip" \
+    docker exec --user 99:100 "${p}-client" curl -fsS --max-time 10 http://target.e2e/cgi-bin/ip
   check "resolv.conf points at the tunnel DNS ${tunnel_dns}" in_client grep -q "nameserver ${tunnel_dns}" /etc/resolv.conf
   check "control: Docker's DNS answers for ${p}-client" probe nslookup -type=a "${p}-client." 127.0.0.11
   check "DNS to Docker's 127.0.0.11 is blocked" fails_quickly in_client nslookup -type=a "${p}-client." 127.0.0.11

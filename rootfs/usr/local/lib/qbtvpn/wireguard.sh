@@ -5,7 +5,7 @@
 #
 # Routing sends 0.0.0.0/1 and 128.0.0.0/1 (and ::/1, 8000::/1 when the tunnel
 # has an IPv6 address) through wg0, and each endpoint through the container's
-# own gateway, so no fwmark rules or src_valid_mark sysctl are needed.
+# own gateway, so no fwmark routing rules or src_valid_mark sysctl are needed.
 
 WG_SRC=/config/wireguard
 WG_IF=wg0
@@ -15,6 +15,8 @@ WG_DNS=()
 WG_MTU=""
 WG_USERSPACE_PID=""
 WG_DOWN_REASON=""
+# fwmark on the packets wg0 encrypts; firewall.sh lets them reach the endpoint.
+WG_FWMARK=0x5174
 WG_ENDPOINT_IPS=()
 
 wg_pick_config() {
@@ -199,6 +201,7 @@ wg_up() {
   local addr mtu dev ip v6=no
   wg_create_interface
   wg setconf "$WG_IF" "$WG_CONF"
+  wg set "$WG_IF" fwmark "$WG_FWMARK"
   for addr in "${WG_ADDRESSES[@]}"; do
     if [[ "$addr" == *:* ]]; then
       if ipv6_disabled; then

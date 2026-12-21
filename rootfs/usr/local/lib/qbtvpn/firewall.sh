@@ -151,6 +151,12 @@ fw_render_v4_final() {
   printf '%s\n' '-A OUTPUT -o lo -j ACCEPT' "-A OUTPUT -o ${FW_TUN} -j ACCEPT"
   for e in "${FW_ENDPOINTS[@]}"; do
     read -r ip port proto <<<"$e"
+    # Packets WireGuard encrypts carry its fwmark, and can also carry the owner
+    # of the socket that sent the traffic into the tunnel, so the marked rule
+    # comes before the one that refuses qBittorrent's user.
+    if [ "${VPN_KIND:-}" = wireguard ] && [ -n "${WG_FWMARK:-}" ]; then
+      printf -- '-A OUTPUT -o %s -d %s/32 -p %s --dport %s -m mark --mark %s -j ACCEPT\n' "$NET_DEV" "$ip" "$proto" "$port" "$WG_FWMARK"
+    fi
     printf -- '-A OUTPUT -o %s -d %s/32 -p %s --dport %s %s-j ACCEPT\n' "$NET_DEV" "$ip" "$proto" "$port" "$owner"
   done
   for ip in "${FW_DNS_EXCEPTIONS[@]}"; do

@@ -10,13 +10,13 @@ The firewall controls what may leave the container. It is loaded before any VPN 
 1. **Lockdown.** Every chain drops by default. Loopback and replies to existing connections are allowed, and so is DNS from root to the resolvers Docker configured, because the VPN server names must be resolved once.
 2. **Pinning.** Each OpenVPN `remote` and WireGuard `Endpoint` name is resolved and written into a private copy of the configuration as an address. The VPN never needs DNS outside the tunnel again.
 3. **Final rules,** loaded in one atomic `iptables-restore` per address family, so there is never a moment with half a ruleset:
-   - anything may leave through the tunnel (`tun0` or `wg0`);
-   - outside the tunnel, only packets to each pinned server address on its port and protocol, and never from qBittorrent's user;
-   - traffic to the container's own Docker networks and to `LAN_NETWORK`;
-   - DNS (ports 53 and 853) is dropped everywhere but the tunnel, apart from `NAME_SERVERS` entries on a local network;
-   - Docker's resolver at 127.0.0.11 is dropped (`VPN_BLOCK_DOCKER_DNS`);
-   - inbound, the WebUI, `VPN_INPUT_PORTS` and, with `PRIVOXY_ENABLED=yes`, Privoxy's port from local networks only, and on the tunnel only qBittorrent's listen port;
-   - Privoxy's own connections may leave only through the tunnel, apart from DNS, which the rules above decide; it cannot reach the LAN, the Docker networks or the container's loopback;
+   - Anything may leave through the tunnel (`tun0` or `wg0`).
+   - Outside the tunnel, only packets to each pinned server address on its port and protocol, and never from qBittorrent's user. WireGuard marks the packets it encrypts, and a marked packet reaches the server even when the kernel credits it to the user whose traffic it carries. qBittorrent runs with no capabilities, so it cannot mark a packet itself.
+   - Traffic to the container's own Docker networks and to `LAN_NETWORK`.
+   - DNS (ports 53 and 853) is dropped everywhere but the tunnel, apart from `NAME_SERVERS` entries on a local network.
+   - Docker's resolver at 127.0.0.11 is dropped (`VPN_BLOCK_DOCKER_DNS`).
+   - Inbound, the WebUI, `VPN_INPUT_PORTS` and, with `PRIVOXY_ENABLED=yes`, Privoxy's port from local networks only, and on the tunnel only qBittorrent's listen port.
+   - Privoxy's own connections may leave only through the tunnel, apart from DNS, which the rules above decide; it cannot reach the LAN, the Docker networks or the container's loopback.
    - IPv6 leaves only through the tunnel. Without a working `ip6tables`, IPv6 addresses and routes are removed instead, and the container refuses to start if they cannot be.
 4. **VPN, DNS, qBittorrent, Privoxy.** The VPN starts, `/etc/resolv.conf` is pointed at the VPN's servers, qBittorrent starts bound to the tunnel interface, and Privoxy starts if enabled. OpenVPN routes all IPv4 traffic into the tunnel, and IPv6 too when the server assigns an IPv6 address; redirect options in the configuration or pushed by the server are not used. When the container has IPv6 switched off, OpenVPN ignores the IPv6 address and routes the server pushes.
 

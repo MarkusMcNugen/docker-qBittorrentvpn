@@ -49,6 +49,18 @@ test_final_lets_nothing_but_endpoints_and_local_nets_leave_eth0() {
   assert_eq "" "$(awk '/^-A OUTPUT/ && !/-d / && !/-o (lo|wg0)/ && !/--dport (53|853)/ && !/REJECT/' <<<"$v4")" "no unrestricted OUTPUT accept"
 }
 
+test_final_wireguard_marked_packets_reach_the_endpoint_before_the_owner_rule() {
+  setup
+  VPN_KIND=wireguard
+  WG_FWMARK=0x5174
+  local v4
+  v4=$(fw_render_v4_final)
+  assert_contains '-A OUTPUT -o eth0 -d 203.0.113.5/32 -p udp --dport 51820 -m mark --mark 0x5174 -j ACCEPT' "$v4"
+  assert_line_order "$v4" '--dport 51820 -m mark --mark 0x5174 -j ACCEPT' '--dport 51820 -m owner ! --uid-owner 99 -j ACCEPT'
+  VPN_KIND=openvpn
+  assert_not_contains '-m mark' "$(fw_render_v4_final)" "OpenVPN gets no mark rule"
+}
+
 test_final_dns_is_dropped_after_the_tunnel_accept_and_before_local_nets() {
   setup
   local v4

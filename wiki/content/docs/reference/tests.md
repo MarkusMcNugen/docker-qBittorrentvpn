@@ -16,25 +16,25 @@ bash tests/run.sh cve [IMAGE]
 
 ## Unit tests
 
-93 tests in `tests/unit/`, run inside the image so they use its own bash, busybox, awk, iptables and Privoxy. Each test runs in a separate bash process, and `harness.sh` proves the runner fails a test whose first assertion fails.
+94 tests in `tests/unit/`, run inside the image so they use its own bash, busybox, awk, iptables and Privoxy. Each test runs in a separate bash process, and `harness.sh` proves the runner fails a test whose first assertion fails.
 
 | File | Tests | What it covers |
 |---|---|---|
-| `common.sh` | 7 | Booleans, lists, `_FILE` secrets and address arithmetic, the arithmetic checked against Python's `ipaddress` |
-| `config.sh` | 7 | Defaults, the 1.x spellings, list parsing, refusals, `_FILE` secrets, Privoxy's options |
-| `firewall.sh` | 14 | The rendered rulesets line by line, and the kernel's `iptables-restore --test` accepting every one, with Privoxy off and on |
-| `harness.sh` | 1 | The runner itself |
-| `ini.sh` | 8 | Editing qBittorrent.conf |
-| `network.sh` | 7 | Telling whether a new interface can take IPv6, and whether the container runs in a user namespace |
-| `openvpn.sh` | 2 | Routing IPv6 into the tunnel |
-| `openvpn_config.sh` | 12 | Sanitizing and pinning OpenVPN configurations |
-| `portforward.sh` | 10 | NAT-PMP through the image's `natpmpc`, and PIA's API from PIA's published examples |
-| `privoxy.sh` | 6 | Privoxy's configuration, checked by Privoxy itself, and its log lines |
-| `qbittorrent.sh` | 12 | qBittorrent.conf as the container writes it for 5.3 and for earlier releases, migration from 1.x, `QBT_CONF_` against the enforced keys, the WebUI password hash checked against Python's `hashlib`, the WebAPI key, and the lock files a stopped run leaves |
-| `vpn.sh` | 3 | Giving `/dev/net/tun` to the vpn group, and a device owned outside the container's user namespace, as under rootless Docker or Podman: used as it is when the vpn user can open it, refused when it cannot |
-| `wireguard.sh` | 4 | Parsing WireGuard configurations, checked by `wg` |
+| `common.sh` | 7 | Booleans, lists, `_FILE` secrets and address arithmetic, the arithmetic checked against Python's `ipaddress`. |
+| `config.sh` | 7 | Defaults, the 1.x spellings, list parsing, refusals, `_FILE` secrets, Privoxy's options. |
+| `firewall.sh` | 15 | The rendered rulesets line by line, and the kernel's `iptables-restore --test` accepting every one, with Privoxy off and on, and the WireGuard mark rule ahead of the rule that keeps qBittorrent's user from the endpoint. |
+| `harness.sh` | 1 | The runner itself. |
+| `ini.sh` | 8 | Editing qBittorrent.conf. |
+| `network.sh` | 7 | Telling whether a new interface can take IPv6, and whether the container runs in a user namespace. |
+| `openvpn.sh` | 2 | Routing IPv6 into the tunnel. |
+| `openvpn_config.sh` | 12 | Sanitizing and pinning OpenVPN configurations. |
+| `portforward.sh` | 10 | NAT-PMP through the image's `natpmpc`, and PIA's API from PIA's published examples. |
+| `privoxy.sh` | 6 | Privoxy's configuration, checked by Privoxy itself, and its log lines. |
+| `qbittorrent.sh` | 12 | qBittorrent.conf as the container writes it for 5.3 and for earlier releases, migration from 1.x, `QBT_CONF_` against the enforced keys, the WebUI password hash checked against Python's `hashlib`, the WebAPI key, and the lock files a stopped run leaves. |
+| `vpn.sh` | 3 | Giving `/dev/net/tun` to the vpn group, and a device owned outside the container's user namespace, as under rootless Docker or Podman: used as it is when the vpn user can open it, refused when it cannot. |
+| `wireguard.sh` | 4 | Parsing WireGuard configurations, checked by `wg`. |
 
-Output, from the run that checked release 2.1.4:
+Output, from the run that checked release 2.1.5:
 
 ```text
 ok    common.sh test_bool_value_spellings
@@ -47,7 +47,7 @@ ok    privoxy.sh test_prepare_passes_privoxys_own_check_and_names_the_firewall_u
 ...
 ok    wireguard.sh test_wg_accepts_the_stripped_configuration
 
-93 passed, 0 failed
+94 passed, 0 failed
 ```
 
 ## End-to-end tests
@@ -56,12 +56,12 @@ ok    wireguard.sh test_wg_accepts_the_stripped_configuration
 
 | Scenario | Checks | What it proves |
 |---|---|---|
-| `wireguard` | 51 | Traffic, DNS and IPv6 only through the tunnel, each refusal next to a control showing the same request answered without the firewall; the WebUI login; qBittorrent's binding and privileges; NAT-PMP port forwarding; Privoxy's traffic through the tunnel and its refusals; `wg0` deleted and recreated in place; the server down and back; the health check turning unhealthy, then the exit after `VPN_RECOVERY_TIMEOUT` in shutdown order |
-| `wireguard_userspace` | 10 | WireGuard through `wireguard-go`: traffic through the tunnel, `wireguard-go` as the vpn user and without its banner, killed and replaced in place, and a clean `docker stop` |
-| `openvpn` | 41 | The same traffic and DNS checks over OpenVPN, IPv6 assigned by the server routed into the tunnel, OpenVPN's user and capability, Privoxy off by default, OpenVPN killed and restarted in place, the server down and back, and a clean `docker stop` |
-| `openvpn_no_ipv6` | 11 | OpenVPN connecting in a container with IPv6 switched off while the server pushes IPv6, with no IPv6 on `tun0` |
-| `start_failure` | 5 | A start-up failure, an empty `/config`: exit status 1, the reason logged once, and no other error |
-| `restart_after_hard_stop` | 5 | A container stopped with no grace while qBittorrent holds its settings locks starts again, with the lock files removed |
+| `wireguard` | 52 | Traffic from root and from qBittorrent's user, DNS and IPv6 only through the tunnel, each refusal next to a control showing the same request answered without the firewall; the WebUI login; qBittorrent's binding and privileges; NAT-PMP port forwarding; Privoxy's traffic through the tunnel and its refusals; `wg0` deleted and recreated in place; the server down and back; the health check turning unhealthy, then the exit after `VPN_RECOVERY_TIMEOUT` in shutdown order. |
+| `wireguard_userspace` | 10 | WireGuard through `wireguard-go`: traffic through the tunnel, `wireguard-go` as the vpn user and without its banner, killed and replaced in place, and a clean `docker stop`. |
+| `openvpn` | 42 | The same traffic and DNS checks over OpenVPN, IPv6 assigned by the server routed into the tunnel, OpenVPN's user and capability, Privoxy off by default, OpenVPN killed and restarted in place, the server down and back, and a clean `docker stop`. |
+| `openvpn_no_ipv6` | 11 | OpenVPN connecting in a container with IPv6 switched off while the server pushes IPv6, with no IPv6 on `tun0`. |
+| `start_failure` | 5 | A start-up failure, an empty `/config`: exit status 1, the reason logged once, and no other error. |
+| `restart_after_hard_stop` | 5 | A container stopped with no grace while qBittorrent holds its settings locks starts again, with the lock files removed. |
 
 Every scenario also fails on any warning or error in the container's log or the test server's, and on any line bash itself writes there, such as a job notice. Before its refusal checks, a scenario proves that the wrapper they use fails a command that succeeds, so a refusal check cannot pass without running; a deleted `wg0` and a killed OpenVPN are each confirmed by the line the container logs when it repairs them. The probe after `wg0` is deleted runs with the supervisor paused, so its repair cannot race the probe, and a control first shows the paused probe reaching the target while `wg0` exists. Names given after the image run only those scenarios.
 
@@ -91,12 +91,12 @@ Output, from the run that checked release 2.1.2:
 
 `tests/rootless/run.sh` runs the image under rootless Podman as an ordinary user, the way a rootless Docker or Podman host runs it: the host's `/dev/net/tun` belongs to a user the container does not map. The same test double plays the provider. For OpenVPN, WireGuard in the kernel and `wireguard-go` in turn, the client runs with `PUID=0` and must:
 
-- become healthy and reach the target through the tunnel
-- use the tun device as it is, for OpenVPN and `wireguard-go`
-- run OpenVPN without the kernel's data channel offload, which refuses peers in a user namespace
-- recover in place after its VPN process is killed, or after `wg0` is deleted
-- stop with exit status 0, taking the VPN down after the stop signal
-- log no error and no line of bash's own
+- Become healthy and reach the target through the tunnel.
+- Use the tun device as it is, for OpenVPN and `wireguard-go`.
+- Run OpenVPN without the kernel's data channel offload, which refuses peers in a user namespace.
+- Recover in place after its VPN process is killed, or after `wg0` is deleted.
+- Stop with exit status 0, taking the VPN down after the stop signal.
+- Log no error and no line of bash's own.
 
 Modes named after the image run only those. The image is copied from Docker into Podman unless Podman already has it; the suite stops with the reason when the host cannot run rootless Podman at all. Release 2.1.1 fails it: its client stops at start-up with OpenVPN and `wireguard-go`.
 
